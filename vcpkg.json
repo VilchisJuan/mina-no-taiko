@@ -1,0 +1,12 @@
+{
+  "name": "mina-no-taiko",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "sdl3",
+    {
+      "name": "glad",
+      "features": ["gl-api-33", "loader"]
+    },
+    "glm"
+  ]
+}
