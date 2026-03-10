@@ -17,10 +17,22 @@ Every component, widget, and system must be designed for reuse. Never duplicate 
   scale_falloff, alpha_falloff, corner_radius, max_visible, scroll_speed, button_style).
   Items added via add_item(label, callback). Selected item is centered; others fan out upper-left/lower-left.
   Renders items back-to-front with per-item scale and alpha.
-- **Renderer** (rendering/renderer.h): Batched 2D quad drawing. draw_quad() supports rounded corners
-  via SDF shader (corner_radius parameter). draw_textured_quad() for textured rects. Shared across all rendering.
+- **Renderer** (rendering/renderer.h): Batched 2D drawing. draw_quad() supports rounded corners
+  via SDF shader (corner_radius + border_width). draw_circle()/draw_circle_outline() for filled/outlined circles.
+  draw_textured_quad() for textured rects. Shared across all rendering.
 - **TextRenderer** (rendering/text_renderer.h): Embedded bitmap font. draw_text() and measure_width().
   Used by Button, Carousel, and any code that needs text.
+- **SceneElement** (scene/scene_element.h): Abstract base for all dynamic scene elements.
+  Provides position, size, visibility, and virtual lifecycle/update/render methods.
+- **Scene** (scene/scene.h): State subclass managing named SceneElements. add_element/remove_element/
+  get_element/clear_elements. Delegates lifecycle, input, update, render to all elements.
+  Extend Scene to build specific game screens.
+- **Track** (scene/elements/track.h): Horizontal lane element. Configured via TrackConfig
+  (position, size, color, corner_radius). Reusable in any scene.
+- **Note** (scene/elements/note.h): Filled circle note. Configured via NoteConfig (radius, color,
+  NoteType, speed). Moves left each update. Can be deactivated on hit.
+- **HitZone** (scene/elements/hit_zone.h): Border-only circle. Configured via HitZoneConfig
+  (radius, border_width, color). is_x_inside() checks if a point falls within the zone.
 
 ## Game Systems
 - Note rendering, scoring, and animation systems are data-driven.

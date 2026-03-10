@@ -29,5 +29,7 @@
 - Compile and link at startup; report errors clearly.
 - Keep uniform updates minimal per frame.
 - Single shader handles colored quads (1x1 white texture), textured quads (font atlas),
-  and SDF rounded rectangles (via per-vertex corner_radius + quad_size attributes).
-- Vertex format: position, color, texcoord, local_pos, quad_size, corner_radius.
+  SDF rounded rectangles, and border-only shapes (outlines/rings).
+- Vertex format: position, color, texcoord, local_pos, quad_size, corner_radius, border_width.
+- border_width > 0 produces outline-only rendering (ring/border) by discarding interior pixels via SDF.
+- draw_circle() and draw_circle_outline() are convenience wrappers over draw_quad() with corner_radius = radius.

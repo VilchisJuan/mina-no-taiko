@@ -19,6 +19,7 @@ public:
 
 private:
     void poll_events();
+    void render_fps_overlay();
 
     SDL_Window* window_ = nullptr;
     SDL_GLContext gl_context_ = nullptr;
@@ -30,6 +31,12 @@ private:
     StateMachine state_machine_;
 
     bool running_ = false;
+
+    // FPS counter (toggled with F3)
+    bool show_fps_ = false;
+    int fps_frame_count_ = 0;
+    int64_t fps_accumulator_ = 0;
+    int fps_display_value_ = 0;
 };
 
 } // namespace mnt

@@ -11,6 +11,7 @@ layout(location = 2) in vec2 a_texcoord;
 layout(location = 3) in vec2 a_local_pos;
 layout(location = 4) in vec2 a_quad_size;
 layout(location = 5) in float a_corner_radius;
+layout(location = 6) in float a_border_width;
 
 uniform mat4 u_projection;
 
@@ -19,6 +20,7 @@ out vec2 v_texcoord;
 out vec2 v_local_pos;
 out vec2 v_quad_size;
 out float v_corner_radius;
+out float v_border_width;
 
 void main() {
     gl_Position = u_projection * vec4(a_position, 0.0, 1.0);
@@ -27,6 +29,7 @@ void main() {
     v_local_pos = a_local_pos;
     v_quad_size = a_quad_size;
     v_corner_radius = a_corner_radius;
+    v_border_width = a_border_width;
 }
 )";
 
@@ -37,6 +40,7 @@ in vec2 v_texcoord;
 in vec2 v_local_pos;
 in vec2 v_quad_size;
 in float v_corner_radius;
+in float v_border_width;
 
 uniform sampler2D u_texture;
 
@@ -55,6 +59,12 @@ void main() {
         float dist = rounded_box_sdf(pixel_pos, v_quad_size * 0.5, v_corner_radius);
         float aa = smoothstep(1.0, -1.0, dist);
         base.a *= aa;
+
+        // Border-only mode: discard pixels too far inside the shape
+        if (v_border_width > 0.0) {
+            float inner_aa = smoothstep(-1.0, 1.0, dist + v_border_width);
+            base.a *= inner_aa;
+        }
     }
 
     frag_color = base;
@@ -107,6 +117,11 @@ bool Renderer::init(int width, int height) {
     glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           (void*)offsetof(Vertex, corner_radius));
     glEnableVertexAttribArray(5);
+
+    // border_width
+    glVertexAttribPointer(6, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                          (void*)offsetof(Vertex, border_width));
+    glEnableVertexAttribArray(6);
 
     // Pre-generate index buffer
     std::vector<uint32_t> indices(MAX_INDICES);
@@ -173,7 +188,7 @@ void Renderer::end_frame() {
 }
 
 void Renderer::draw_quad(glm::vec2 pos, glm::vec2 size, glm::vec4 color,
-                         float corner_radius) {
+                         float corner_radius, float border_width) {
     if (white_texture_ != current_texture_) {
         flush();
         bind_texture(white_texture_);
@@ -186,10 +201,10 @@ void Renderer::draw_quad(glm::vec2 pos, glm::vec2 size, glm::vec4 color,
     float x0 = pos.x, y0 = pos.y;
     float x1 = pos.x + size.x, y1 = pos.y + size.y;
 
-    vertices_.push_back({{x0, y0}, color, {0, 0}, {0, 0}, size, corner_radius});
-    vertices_.push_back({{x1, y0}, color, {1, 0}, {1, 0}, size, corner_radius});
-    vertices_.push_back({{x1, y1}, color, {1, 1}, {1, 1}, size, corner_radius});
-    vertices_.push_back({{x0, y1}, color, {0, 1}, {0, 1}, size, corner_radius});
+    vertices_.push_back({{x0, y0}, color, {0, 0}, {0, 0}, size, corner_radius, border_width});
+    vertices_.push_back({{x1, y0}, color, {1, 0}, {1, 0}, size, corner_radius, border_width});
+    vertices_.push_back({{x1, y1}, color, {1, 1}, {1, 1}, size, corner_radius, border_width});
+    vertices_.push_back({{x0, y1}, color, {0, 1}, {0, 1}, size, corner_radius, border_width});
 }
 
 void Renderer::draw_textured_quad(GLuint texture, glm::vec2 pos, glm::vec2 size,
@@ -207,10 +222,23 @@ void Renderer::draw_textured_quad(GLuint texture, glm::vec2 pos, glm::vec2 size,
     float x1 = pos.x + size.x, y1 = pos.y + size.y;
 
     // No SDF for textured quads: corner_radius = 0, quad_size = {0,0}
-    vertices_.push_back({{x0, y0}, color, {uv_min.x, uv_min.y}, {0,0}, {0,0}, 0.0f});
-    vertices_.push_back({{x1, y0}, color, {uv_max.x, uv_min.y}, {0,0}, {0,0}, 0.0f});
-    vertices_.push_back({{x1, y1}, color, {uv_max.x, uv_max.y}, {0,0}, {0,0}, 0.0f});
-    vertices_.push_back({{x0, y1}, color, {uv_min.x, uv_max.y}, {0,0}, {0,0}, 0.0f});
+    vertices_.push_back({{x0, y0}, color, {uv_min.x, uv_min.y}, {0,0}, {0,0}, 0.0f, 0.0f});
+    vertices_.push_back({{x1, y0}, color, {uv_max.x, uv_min.y}, {0,0}, {0,0}, 0.0f, 0.0f});
+    vertices_.push_back({{x1, y1}, color, {uv_max.x, uv_max.y}, {0,0}, {0,0}, 0.0f, 0.0f});
+    vertices_.push_back({{x0, y1}, color, {uv_min.x, uv_max.y}, {0,0}, {0,0}, 0.0f, 0.0f});
+}
+
+void Renderer::draw_circle(glm::vec2 center, float radius, glm::vec4 color) {
+    glm::vec2 pos = center - glm::vec2(radius);
+    glm::vec2 size{radius * 2.0f, radius * 2.0f};
+    draw_quad(pos, size, color, radius, 0.0f);
+}
+
+void Renderer::draw_circle_outline(glm::vec2 center, float radius,
+                                   float border_width, glm::vec4 color) {
+    glm::vec2 pos = center - glm::vec2(radius);
+    glm::vec2 size{radius * 2.0f, radius * 2.0f};
+    draw_quad(pos, size, color, radius, border_width);
 }
 
 void Renderer::flush() {

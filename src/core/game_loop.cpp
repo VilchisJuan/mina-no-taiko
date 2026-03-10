@@ -2,6 +2,7 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <thread>
+#include <cstdio>
 
 namespace mnt {
 
@@ -95,6 +96,11 @@ void GameLoop::run() {
         input_manager_.begin_frame();
         poll_events();
 
+        // F3 toggles FPS overlay
+        if (input_manager_.is_key_pressed(SDL_SCANCODE_F3)) {
+            show_fps_ = !show_fps_;
+        }
+
         state_machine_.handle_input(input_manager_);
 
         while (accumulator >= FIXED_TIMESTEP_US) {
@@ -104,9 +110,23 @@ void GameLoop::run() {
 
         renderer_.begin_frame();
         state_machine_.render(renderer_, text_renderer_);
+        if (show_fps_) {
+            render_fps_overlay();
+        }
         renderer_.end_frame();
 
         SDL_GL_SwapWindow(window_);
+
+        // FPS counter: update every 500ms for stable readout
+        ++fps_frame_count_;
+        fps_accumulator_ += frame_time;
+        constexpr int64_t FPS_UPDATE_INTERVAL_US = 500'000;
+        if (fps_accumulator_ >= FPS_UPDATE_INTERVAL_US) {
+            fps_display_value_ = static_cast<int>(
+                static_cast<int64_t>(fps_frame_count_) * 1'000'000 / fps_accumulator_);
+            fps_frame_count_ = 0;
+            fps_accumulator_ = 0;
+        }
 
         // Frame rate limiter: sleep remaining time to hit ~144 FPS
         int64_t elapsed = frame_timer.elapsed_us();
@@ -122,6 +142,28 @@ void GameLoop::run() {
             }
         }
     }
+}
+
+void GameLoop::render_fps_overlay() {
+    char buf[16];
+    std::snprintf(buf, sizeof(buf), "FPS: %d", fps_display_value_);
+
+    float scale = 2.0f;
+    float padding = 8.0f;
+    float text_w = text_renderer_.measure_width(buf, scale);
+    float text_h = 8.0f * scale; // 8px glyph height * scale
+
+    // Top-right corner with a dark background for readability
+    float x = static_cast<float>(renderer_.window_width()) - text_w - padding * 2.0f;
+    float y = padding;
+
+    renderer_.draw_quad({x, y}, {text_w + padding * 2.0f, text_h + padding},
+                        {0.0f, 0.0f, 0.0f, 0.65f}, 6.0f);
+    renderer_.flush();
+
+    text_renderer_.draw_text(renderer_, buf,
+                             {x + padding, y + padding * 0.5f},
+                             scale, {0.0f, 1.0f, 0.3f, 1.0f});
 }
 
 void GameLoop::poll_events() {

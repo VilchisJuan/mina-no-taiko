@@ -33,7 +33,7 @@ void MenuState::init_carousel(int window_w, int window_h) {
     carousel_ = Carousel(config);
 
     carousel_.add_item("Play", [this]() {
-        // TODO: transition to gameplay
+        state_machine_->transition_to(StateId::Gameplay);
     });
     carousel_.add_item("Song Select", [this]() {
         // TODO: transition to song select

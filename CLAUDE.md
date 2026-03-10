@@ -2,6 +2,18 @@
 
 Taiko no Tatsujin-style rhythm game in C++20. Low latency is the top priority.
 
+## Performance Optimization (mandatory)
+Always find the best optimization for the game in every implementation. Every code path
+must be written to run as smoothly as possible:
+- Minimize allocations in hot paths (update, render, input). Prefer pre-allocated buffers.
+- Batch draw calls; never issue one draw call per object when batching is possible.
+- Avoid unnecessary copies; pass large types by const reference, move when transferring ownership.
+- Prefer contiguous data structures (vector) over node-based ones (list, map) for cache locality.
+- Mark hot-path code with `// HOT PATH` comments so future authors know to keep it fast.
+- Profile before micro-optimizing: prefer algorithmic improvements over instruction-level tricks.
+- Keep the render loop free of string formatting, file I/O, or allocation outside debug overlays.
+- Use the FPS counter (F3) to verify that changes do not regress frame rate.
+
 Read ONLY the rule file relevant to the current task:
 
 - docs/rules/tech-stack.md - Libraries, dependencies, versions

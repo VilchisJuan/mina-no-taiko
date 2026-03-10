@@ -22,6 +22,11 @@ add_executable(${PROJECT_NAME}
     src/ui/button.cpp
     src/ui/carousel.cpp
     src/ui/menu_state.cpp
+    src/scene/scene.cpp
+    src/scene/elements/track.cpp
+    src/scene/elements/note.cpp
+    src/scene/elements/hit_zone.cpp
+    src/game/gameplay_state.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)
